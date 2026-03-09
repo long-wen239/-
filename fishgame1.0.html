@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大鱼吃小鱼弯弯定制版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #001a33 0%, #003d66 50%, #006699 100%);
+            font-family: Arial, sans-serif;
+        }
+        #gameContainer {
+            position: relative;
+        }
+        canvas {
+            border: 3px solid #00ccff;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0, 204, 255, 0.5);
+        }
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            display: none;
+        }
+        #gameOver h2 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
+        }
+        #gameOver button {
+            padding: 15px 40px;
+            font-size: 24px;
+            background: #00ccff;
+            border: none;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        #gameOver button:hover {
+            transform: scale(1.1);
+        }
+        #pauseMenu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            display: none;
+            background: rgba(0, 26, 51, 0.8);
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid #00ccff;
+            box-shadow: 0 0 40px rgba(0, 204, 255, 0.5);
+        }
+        #pauseMenu h2 {
+            font-size: 48px;
+            margin-bottom: 30px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
+        }
+        #pauseMenu button {
+            padding: 15px 40px;
+            font-size: 24px;
+            background: #00ccff;
+            border: none;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin: 10px;
+        }
+        #pauseMenu button:hover {
+            transform: scale(1.1);
+        }
+        #startScreen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+        }
+        #startScreen h1 {
+            font-size: 56px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
+        }
+        #startScreen p {
+            font-size: 20px;
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+        #startScreen button {
+            padding: 15px 50px;
+            font-size: 28px;
+            background: linear-gradient(45deg, #00ccff, #0099cc);
+            border: none;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        #startScreen button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(0, 204, 255, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="1000" height="600"></canvas>
+        <div id="ui">
+            <div>分数: <span id="score">0</span></div>
+            <div>大小: <span id="size">1.0</span></div>
+            <div>生命: <span id="lives">❤️❤️❤️</span></div>
+        </div>
+        <div style="position: absolute; top: 20px; right: 20px; z-index: 100;">
+            <button onclick="toggleSettings()" style="background: transparent; border: 2px solid white; border-radius: 5px; width: 50px; height: 50px; color: white; font-size: 24px; cursor: pointer;">⚙️</button>
+            <div id="settingsMenu" style="display: none; position: absolute; top: 60px; right: 0; background: rgba(0, 26, 51, 0.9); border: 2px solid #00ccff; border-radius: 10px; padding: 20px; color: white; z-index: 100;">
+                <h3>设置</h3>
+                <div style="margin: 10px 0;">
+                    <label style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="soundToggle" checked>
+                        音效
+                    </label>
+                </div>
+                <div style="margin: 10px 0;">
+                    <label style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="musicToggle" checked>
+                        背景音乐
+                    </label>
+                </div>
+                <button onclick="toggleSettings()" style="margin-top: 15px; padding: 5px 15px; background: #00ccff; border: none; border-radius: 5px; color: white; cursor: pointer;">关闭</button>
+            </div>
+        </div>
+        <div id="startScreen">
+            <h1 style="line-height: 1.2;">🐟 大鱼吃小鱼<br><span style="font-size: 0.8em;">弯弯定制版</span></h1>
+            <p>吃掉比你小的鱼，躲避比你大的鱼</p>
+            <div style="margin-bottom: 20px;">
+                <p style="margin-bottom: 10px;">选择你的鱼颜色:</p>
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <div class="color-option" data-color="#ffaa00" style="width: 30px; height: 30px; border-radius: 50%; background-color: #ffaa00; cursor: pointer; border: 2px solid white;"></div>
+                    <div class="color-option" data-color="#ff6b6b" style="width: 30px; height: 30px; border-radius: 50%; background-color: #ff6b6b; cursor: pointer; border: 2px solid transparent;"></div>
+                    <div class="color-option" data-color="#4ecdc4" style="width: 30px; height: 30px; border-radius: 50%; background-color: #4ecdc4; cursor: pointer; border: 2px solid transparent;"></div>
+                    <div class="color-option" data-color="#45b7d1" style="width: 30px; height: 30px; border-radius: 50%; background-color: #45b7d1; cursor: pointer; border: 2px solid transparent;"></div>
+                    <div class="color-option" data-color="#96ceb4" style="width: 30px; height: 30px; border-radius: 50%; background-color: #96ceb4; cursor: pointer; border: 2px solid transparent;"></div>
+                </div>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <p style="margin-bottom: 10px;">选择控制方式:</p>
+                <div style="display: flex; gap: 20px; justify-content: center;">
+                    <div class="control-option" data-control="wasd" style="padding: 10px 20px; background-color: rgba(255, 255, 255, 0.2); border-radius: 5px; cursor: pointer; border: 2px solid white;">WASD 键</div>
+                    <div class="control-option" data-control="arrow" style="padding: 10px 20px; background-color: rgba(255, 255, 255, 0.2); border-radius: 5px; cursor: pointer; border: 2px solid transparent;">上下左右键</div>
+                    <div class="control-option" data-control="mouse" style="padding: 10px 20px; background-color: rgba(255, 255, 255, 0.2); border-radius: 5px; cursor: pointer; border: 2px solid transparent;">鼠标控制</div>
+                </div>
+            </div>
+            <button onclick="startGame()">开始游戏</button>
+        </div>
+        <div id="gameOver">
+            <h2>游戏结束!</h2>
+            <p style="font-size: 24px; margin-bottom: 20px;">最终得分: <span id="finalScore">0</span></p>
+            <button onclick="restartGame()">重新开始</button>
+        </div>
+        <div id="pauseMenu">
+            <h2>游戏暂停</h2>
+            <button onclick="resumeGame()">继续游戏</button>
+            <button onclick="restartGame()">重新开始</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 游戏状态
+        let gameRunning = false;
+        let gamePaused = false;
+        let score = 0;
+        let frameCount = 0;
+        let gameTime = 0; // 游戏进行时间（秒）
+        let lives = 3; // 复活次数
+        let savedSize = 30; // 保存的玩家大小
+        let controlType = 'wasd'; // 控制方式：wasd, arrow, mouse
+        let scoreMilestones = [520, 1314, 5200, 13140]; // 分数里程碑
+        let achievedMilestones = new Set(); // 已达成的里程碑
+        
+        // 性能监控
+        let lastFrameTime = performance.now();
+        let fps = 60;
+        let maxFishCount = 15; // 最大鱼数量
+        let fpsHistory = [];
+        
+        // 音效
+        let audioContext = null;
+        let backgroundMusic = null;
+        let eatSound = null;
+        let gameOverSound = null;
+        let backgroundMusicElement = null;
+        
+        // 初始化音频
+        function initAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch (e) {
+                console.log('Audio not supported');
+            }
+            
+            // 创建背景音乐元素
+            if (!backgroundMusicElement) {
+                backgroundMusicElement = document.createElement('audio');
+                backgroundMusicElement.src = 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_speech?text=background%20music&voice=zh-CN-YunxiNeural&output_format=mp3';
+                backgroundMusicElement.loop = true;
+                backgroundMusicElement.volume = 0.3;
+                document.body.appendChild(backgroundMusicElement);
+            }
+        }
+        
+        // 播放背景音乐
+        function playBackgroundMusic() {
+            if (backgroundMusicElement) {
+                backgroundMusicElement.play().catch(e => console.log('Error playing background music:', e));
+            }
+        }
+        
+        // 停止背景音乐
+        function stopBackgroundMusic() {
+            if (backgroundMusicElement) {
+                backgroundMusicElement.pause();
+                backgroundMusicElement.currentTime = 0;
+            }
+        }
+        
+        // 播放吃到鱼的音效
+        function playEatSound() {
+            if (!audioContext) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            // 频率从高到低
+            oscillator.frequency.setValueAtTime(880, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(440, audioContext.currentTime + 0.2);
+            
+            // 音量
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.2);
+        }
+        
+        // 播放游戏结束音效
+        function playGameOverSound() {
+            if (!audioContext) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            // 频率从低到高
+            oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(220, audioContext.currentTime + 0.5);
+            
+            // 音量
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+        
+        // 空间分区网格
+        const GRID_SIZE = 50;
+        const grid = [];
+        function createGrid() {
+            const columns = Math.ceil(canvas.width / GRID_SIZE);
+            const rows = Math.ceil(canvas.height / GRID_SIZE);
+            for (let y = 0; y < rows; y++) {
+                grid[y] = [];
+                for (let x = 0; x < columns; x++) {
+                    grid[y][x] = [];
+                }
+            }
+        }
+        
+        // 获取物体所在的网格坐标
+        function getGridPosition(pos) {
+            return {
+                x: Math.floor(pos.x / GRID_SIZE),
+                y: Math.floor(pos.y / GRID_SIZE)
+            };
+        }
+        
+        // 清除网格
+        function clearGrid() {
+            for (let y = 0; y < grid.length; y++) {
+                for (let x = 0; x < grid[y].length; x++) {
+                    grid[y][x] = [];
+                }
+            }
+        }
+        
+        // 玩家鱼
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            targetX: canvas.width / 2,
+            targetY: canvas.height / 2,
+            size: 30,
+            speed: 1.8, // 进一步降低速度
+            color: '#ffaa00',
+            facingRight: true,  // true=朝右, false=朝左
+            tailAngle: 0
+        };
+        
+        // 其他鱼数组
+        let fishes = [];
+        
+        // 气泡效果
+        let bubbles = [];
+        
+        // 粒子效果
+        let particles = [];
+        
+        // 键盘输入
+        const keys = {};
+        
+        // 鼠标位置
+        let mouseX = canvas.width / 2;
+        let mouseY = canvas.height / 2;
+        let useMouseControl = false;
+        
+        // 鱼类颜色配置
+        const fishColors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ffeaa7', '#dfe6e9', '#fd79a8'];
+        
+        // 根据游戏时间和分数计算鱼的大小
+        function getFishSize() {
+            // 基础大小范围
+            let minSize = 15;
+            let maxSize = 50;
+            
+            // 随着时间推移，大鱼出现概率增加
+            // 游戏每进行10秒，大鱼概率增加
+            const timeBonus = Math.min(gameTime / 10, 2); // 最多+2
+            
+            // 分数越高，大鱼概率越高
+            // 每100分增加大鱼概率
+            const scoreBonus = Math.min(score / 100, 3); // 最多+3
+            
+            // 考虑玩家当前大小，确保生成更大的鱼
+            const playerSizeBonus = Math.min((player.size - 30) / 50, 3); // 最多+3
+            
+            // 综合计算最大大小
+            maxSize = 50 + timeBonus * 10 + scoreBonus * 8 + playerSizeBonus * 15;
+            
+            // 生成大小（偏向小鱼的概率更高，但确保有一定概率生成比玩家大的鱼）
+            const r = Math.random();
+            if (r < 0.5) {
+                // 50%概率生成小鱼 (15-35)
+                return Math.random() * 20 + 15;
+            } else if (r < 0.8) {
+                // 30%概率生成中等鱼 (35-55)
+                return Math.random() * 20 + 35;
+            } else if (r < 0.95) {
+                // 15%概率生成大鱼 (55-maxSize)
+                return Math.random() * (maxSize - 55) + 55;
+            } else {
+                // 5%概率生成超大鱼（比玩家大10-20%）
+                return player.size * (1 + Math.random() * 0.2 + 0.1);
+            }
+        }
+        
+        // 创建一条新鱼
+        function createFish() {
+            const size = getFishSize();
+            const fromLeft = Math.random() < 0.5;
+            
+            return {
+                x: fromLeft ? -size - 10 : canvas.width + size + 10,
+                y: Math.random() * (canvas.height - 100) + 50,
+                size: size,
+                speed: Math.random() * 1.2 + 0.8, // 进一步降低速度
+                direction: fromLeft ? 1 : -1, // 1向右, -1向左
+                color: fishColors[Math.floor(Math.random() * fishColors.length)],
+                tailAngle: Math.random() * Math.PI * 2
+            };
+        }
+        
+        // 创建气泡
+        function createBubble() {
+            return {
+                x: Math.random() * canvas.width,
+                y: canvas.height + 10,
+                size: Math.random() * 5 + 2,
+                speed: Math.random() * 1 + 0.5,
+                opacity: Math.random() * 0.5 + 0.2
+            };
+        }
+        
+        // 创建粒子
+        function createParticle(x, y, color) {
+            return {
+                x: x,
+                y: y,
+                size: Math.random() * 5 + 2,
+                speedX: (Math.random() - 0.5) * 6,
+                speedY: (Math.random() - 0.5) * 6,
+                color: color,
+                opacity: 1,
+                life: 1
+            };
+        }
+        
+        // 绘制粒子
+        function drawParticles() {
+            particles.forEach((particle, index) => {
+                ctx.fillStyle = `rgba(${particle.color.substring(1).match(/.{2}/g).map(h => parseInt(h, 16)).join(',')}, ${particle.opacity})`;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 更新粒子
+                particle.x += particle.speedX;
+                particle.y += particle.speedY;
+                particle.opacity -= 0.02;
+                particle.life -= 0.02;
+                
+                // 移除死亡粒子
+                if (particle.life <= 0) {
+                    particles.splice(index, 1);
+                }
+            });
+        }
+        
+        // 绘制鱼
+        function drawFish(fish, isPlayer = false) {
+            ctx.save();
+            ctx.translate(fish.x, fish.y);
+            
+            // 确定朝向：true=朝右, false=朝左
+            let facingRight;
+            if (isPlayer) {
+                facingRight = fish.facingRight;
+            } else {
+                facingRight = fish.direction > 0;
+            }
+            
+            // 根据朝向翻转（朝左时翻转）
+            if (!facingRight) {
+                ctx.scale(-1, 1);
+            }
+            
+            const s = fish.size;
+            
+            // 尾巴摆动动画
+            const tailWag = Math.sin(frameCount * 0.15 + fish.tailAngle) * 0.3;
+            
+            // 绘制尾巴
+            ctx.fillStyle = fish.color;
+            ctx.beginPath();
+            ctx.moveTo(-s * 0.6, 0);
+            ctx.lineTo(-s * 1.2, -s * 0.4 + tailWag * s * 0.2);
+            ctx.lineTo(-s * 1.2, s * 0.4 + tailWag * s * 0.2);
+            ctx.closePath();
+            ctx.fill();
+            
+            // 绘制鱼身
+            ctx.beginPath();
+            ctx.ellipse(0, 0, s * 0.8, s * 0.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制鱼身高光
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.beginPath();
+            ctx.ellipse(-s * 0.2, -s * 0.15, s * 0.4, s * 0.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制眼睛
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(s * 0.35, -s * 0.12, s * 0.18, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(s * 0.4, -s * 0.12, s * 0.08, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 眼睛高光
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(s * 0.42, -s * 0.15, s * 0.03, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制鱼鳍
+            ctx.fillStyle = fish.color;
+            ctx.globalAlpha = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(0, s * 0.3);
+            ctx.quadraticCurveTo(s * 0.2, s * 0.6, -s * 0.2, s * 0.4);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.restore();
+        }
+        
+        // 绘制气泡
+        function drawBubbles() {
+            bubbles.forEach((bubble, index) => {
+                ctx.fillStyle = `rgba(255, 255, 255, ${bubble.opacity})`;
+                ctx.beginPath();
+                ctx.arc(bubble.x, bubble.y, bubble.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 气泡上升
+                bubble.y -= bubble.speed;
+                bubble.x += Math.sin(frameCount * 0.05 + index) * 0.3;
+                
+                // 移除出界气泡
+                if (bubble.y < -10) {
+                    bubbles.splice(index, 1);
+                }
+            });
+            
+            // 随机生成新气泡
+            if (Math.random() < 0.05) {
+                bubbles.push(createBubble());
+            }
+        }
+        
+        // 绘制海底装饰
+        function drawBackground() {
+            // 海底沙地
+            ctx.fillStyle = 'rgba(194, 178, 128, 0.3)';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height);
+            for (let x = 0; x <= canvas.width; x += 20) {
+                ctx.lineTo(x, canvas.height - 30 - Math.sin(x * 0.02) * 15);
+            }
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.closePath();
+            ctx.fill();
+            
+            // 海草
+            for (let x = 50; x < canvas.width; x += 150) {
+                drawSeaweed(x, canvas.height - 30, frameCount);
+            }
+        }
+        
+        // 绘制海草
+        function drawSeaweed(x, y, time) {
+            ctx.strokeStyle = 'rgba(50, 150, 100, 0.6)';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            
+            for (let i = 0; i < 5; i++) {
+                const sway = Math.sin(time * 0.03 + x * 0.01 + i * 0.5) * 10;
+                ctx.quadraticCurveTo(
+                    x + sway, y - (i + 0.5) * 25,
+                    x + sway * 0.5, y - (i + 1) * 25
+                );
+            }
+            ctx.stroke();
+        }
+        
+        // 更新玩家
+        function updatePlayer() {
+            let dx = 0, dy = 0;
+            
+            // 根据选择的控制方式处理输入
+            if (controlType === 'wasd' || controlType === 'arrow') {
+                // 键盘输入
+                let up = false, down = false, left = false, right = false;
+                
+                if (controlType === 'wasd') {
+                    // WASD 控制
+                    up = keys['w'] || keys['W'];
+                    down = keys['s'] || keys['S'];
+                    left = keys['a'] || keys['A'];
+                    right = keys['d'] || keys['D'];
+                } else if (controlType === 'arrow') {
+                    // 上下左右键控制
+                    up = keys['ArrowUp'];
+                    down = keys['ArrowDown'];
+                    left = keys['ArrowLeft'];
+                    right = keys['ArrowRight'];
+                }
+                
+                if (up) dy = -1;
+                if (down) dy = 1;
+                if (left) dx = -1;
+                if (right) dx = 1;
+                
+                // 如果有键盘输入
+                if (dx !== 0 || dy !== 0) {
+                    // 设置目标位置（进一步降低灵敏度）
+                    player.targetX += dx * player.speed * 0.7;
+                    player.targetY += dy * player.speed * 0.7;
+                    
+                    // 键盘控制时的朝向判定
+                    if (dx > 0) {
+                        player.facingRight = true;
+                    } else if (dx < 0) {
+                        player.facingRight = false;
+                    }
+                    // 如果dx接近0（纯垂直移动），保持原朝向
+                }
+            } else if (controlType === 'mouse') {
+                // 鼠标控制（降低灵敏度）
+                // 使用缓动效果处理鼠标输入，使移动更平滑
+                const mouseEasing = 0.1;
+                player.targetX += (mouseX - player.targetX) * mouseEasing;
+                player.targetY += (mouseY - player.targetY) * mouseEasing;
+                
+                // 鼠标控制时的朝向判定
+                const moveX = mouseX - player.x;
+                if (moveX > 1) {
+                    player.facingRight = true;
+                } else if (moveX < -1) {
+                    player.facingRight = false;
+                }
+                // 如果moveX接近0（纯垂直移动），保持原朝向
+            }
+            
+            // 边界限制目标位置（允许部分超出画面，但不能完全出去）
+            player.targetX = Math.max(-player.size * 0.5, Math.min(canvas.width + player.size * 0.5, player.targetX));
+            player.targetY = Math.max(-player.size * 0.5, Math.min(canvas.height + player.size * 0.5, player.targetY));
+            
+            // 使用缓动效果平滑移动
+            const easing = 0.2;
+            player.x += (player.targetX - player.x) * easing;
+            player.y += (player.targetY - player.y) * easing;
+        }
+        
+        // 更新AI鱼
+        function updateFishes() {
+            // 移动所有鱼
+            for (let i = fishes.length - 1; i >= 0; i--) {
+                const fish = fishes[i];
+                fish.x += fish.speed * fish.direction;
+                fish.tailAngle += 0.1;
+                
+                // 移除出界鱼
+                if ((fish.direction > 0 && fish.x > canvas.width + fish.size + 50) ||
+                    (fish.direction < 0 && fish.x < -fish.size - 50)) {
+                    fishes.splice(i, 1);
+                }
+            }
+            
+            // 使用空间分区进行碰撞检测
+            const playerPos = getGridPosition(player);
+            const checkedFish = new Set();
+            
+            // 检查玩家所在网格及其相邻网格
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    const y = playerPos.y + dy;
+                    const x = playerPos.x + dx;
+                    
+                    if (y >= 0 && y < grid.length && x >= 0 && x < grid[y].length) {
+                        const cellFishes = grid[y][x];
+                        for (let i = 0; i < cellFishes.length; i++) {
+                            const fish = cellFishes[i];
+                            if (!checkedFish.has(fish)) {
+                                checkedFish.add(fish);
+                                
+                                // 碰撞检测
+                                const dist = Math.hypot(player.x - fish.x, player.y - fish.y);
+                                if (dist < (player.size + fish.size) * 0.6) {
+                                    if (player.size > fish.size) {
+                                        // 吃掉鱼
+                                        score += Math.floor(fish.size);
+                                        player.size += fish.size * 0.05;
+                                        player.speed = Math.max(1.8, 4 - (player.size - 30) * 0.02);
+                                        
+                                        // 生成粒子效果
+                                        for (let i = 0; i < 8; i++) {
+                                            particles.push(createParticle(fish.x, fish.y, fish.color));
+                                        }
+                                        
+                                        // 播放吃音效
+                                        playEatSound();
+                                        
+                                        // 从数组中移除
+                                        const fishIndex = fishes.indexOf(fish);
+                                        if (fishIndex > -1) {
+                                            fishes.splice(fishIndex, 1);
+                                        }
+                                        
+                                        updateUI();
+                                    } else {
+                                        // 被吃掉，游戏结束
+                                        gameOver();
+                                        return;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // 生成新鱼（每60帧约1秒）
+            if (frameCount % 60 === 0 && fishes.length < maxFishCount) {
+                fishes.push(createFish());
+            }
+        }
+        
+        // 更新UI
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('size').textContent = (player.size / 30).toFixed(1);
+            document.getElementById('lives').textContent = '❤️'.repeat(lives);
+        }
+        
+        // 检查分数里程碑
+        function checkScoreMilestones() {
+            // 检查普通里程碑
+            scoreMilestones.forEach(milestone => {
+                if (score >= milestone && !achievedMilestones.has(milestone)) {
+                    achievedMilestones.add(milestone);
+                    showEncouragement(milestone);
+                }
+            });
+            
+            // 检查最终胜利里程碑
+            if (score >= 52000) {
+                gameVictory();
+            }
+        }
+        
+        // 显示鼓励的话语
+        function showEncouragement(score) {
+            // 创建鼓励信息元素
+            const encouragementElement = document.createElement('div');
+            encouragementElement.id = 'encouragement';
+            encouragementElement.style.position = 'absolute';
+            encouragementElement.style.top = '50px';
+            encouragementElement.style.left = '50%';
+            encouragementElement.style.transform = 'translateX(-50%)';
+            encouragementElement.style.fontSize = '24px';
+            encouragementElement.style.color = 'white';
+            encouragementElement.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
+            encouragementElement.style.background = 'rgba(0, 26, 51, 0.8)';
+            encouragementElement.style.padding = '10px 20px';
+            encouragementElement.style.borderRadius = '20px';
+            encouragementElement.style.zIndex = '100';
+            
+            // 根据分数显示不同的鼓励话语
+            let message = '';
+            switch(score) {
+                case 520:
+                    message = '太棒了！你已经掌握了游戏的基本技巧！';
+                    break;
+                case 1314:
+                    message = '继续加油！你正在成为真正的捕鱼高手！';
+                    break;
+                case 5200:
+                    message = '太厉害了！你已经超越了大多数玩家！';
+                    break;
+                case 13140:
+                    message = '难以置信！你是捕鱼大师！';
+                    break;
+            }
+            
+            encouragementElement.textContent = message;
+            document.getElementById('gameContainer').appendChild(encouragementElement);
+            
+            // 3秒后移除鼓励信息
+            setTimeout(() => {
+                if (document.getElementById('encouragement')) {
+                    document.getElementById('gameContainer').removeChild(encouragementElement);
+                }
+            }, 3000);
+        }
+        
+        // 游戏胜利
+        function gameVictory() {
+            gameRunning = false;
+            // 停止背景音乐
+            stopBackgroundMusic();
+            // 显示胜利界面
+            document.getElementById('gameOver').innerHTML = `
+                <h2>🎉 游戏胜利!</h2>
+                <p style="font-size: 24px; margin-bottom: 30px;">最终得分: <span id="finalScore">${score}</span></p>
+                <p style="font-size: 20px; margin-bottom: 30px;">你已经成为了真正的捕鱼大师！</p>
+                <div style="display: flex; flex-direction: column; gap: 15px; align-items: center;">
+                    <button onclick="restartGame()">重新开始</button>
+                    <button onclick="backToMenu()">回到菜单</button>
+                </div>
+            `;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+        
+        // 游戏主循环
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            // 检查是否暂停
+            if (gamePaused) {
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+            
+            // 检查分数里程碑
+            checkScoreMilestones();
+            
+            // 计算帧率
+            const currentTime = performance.now();
+            const deltaTime = currentTime - lastFrameTime;
+            lastFrameTime = currentTime;
+            
+            // 计算当前帧率
+            const currentFps = 1000 / deltaTime;
+            fpsHistory.push(currentFps);
+            
+            // 保持最近10帧的历史
+            if (fpsHistory.length > 10) {
+                fpsHistory.shift();
+            }
+            
+            // 每60帧（约1秒）更新一次平均帧率和调整鱼数量
+            if (frameCount % 60 === 0) {
+                // 计算平均帧率
+                fps = fpsHistory.reduce((sum, f) => sum + f, 0) / fpsHistory.length;
+                
+                // 根据帧率调整最大鱼数量
+                if (fps < 30) {
+                    maxFishCount = Math.max(5, maxFishCount - 2);
+                } else if (fps > 50) {
+                    maxFishCount = Math.min(25, maxFishCount + 1);
+                }
+                
+                gameTime++;
+            }
+            
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制背景装饰
+            drawBackground();
+            
+            // 绘制气泡
+            drawBubbles();
+            
+            // 绘制粒子
+            drawParticles();
+            
+            // 确保网格已创建
+            if (grid.length === 0) {
+                createGrid();
+            }
+            
+            // 清除网格
+            clearGrid();
+            
+            // 将鱼添加到网格
+            fishes.forEach(fish => {
+                const pos = getGridPosition(fish);
+                if (pos.y >= 0 && pos.y < grid.length && pos.x >= 0 && pos.x < grid[pos.y].length) {
+                    grid[pos.y][pos.x].push(fish);
+                }
+            });
+            
+            // 更新和绘制
+            updatePlayer();
+            updateFishes();
+            
+            // 绘制AI鱼
+            fishes.forEach(fish => drawFish(fish));
+            
+            // 绘制玩家
+            drawFish(player, true);
+            
+            frameCount++;
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 开始游戏
+        function startGame() {
+            // 初始化音频
+            initAudio();
+            // 播放背景音乐
+            playBackgroundMusic();
+            document.getElementById('startScreen').style.display = 'none';
+            gameRunning = true;
+            gamePaused = false;
+            gameLoop();
+        }
+        
+        // 暂停游戏
+        function pauseGame() {
+            if (!gameRunning || gamePaused) return;
+            gamePaused = true;
+            document.getElementById('pauseMenu').style.display = 'block';
+            // 停止背景音乐
+            stopBackgroundMusic();
+        }
+        
+        // 恢复游戏
+        function resumeGame() {
+            if (!gameRunning || !gamePaused) return;
+            gamePaused = false;
+            document.getElementById('pauseMenu').style.display = 'none';
+            // 重新播放背景音乐
+            playBackgroundMusic();
+        }
+        
+        // 游戏结束
+        function gameOver() {
+            gameRunning = false;
+            // 保存玩家大小
+            savedSize = player.size;
+            // 停止背景音乐
+            stopBackgroundMusic();
+            // 播放游戏结束音效
+            playGameOverSound();
+            
+            if (lives > 0) {
+                // 显示复活选项
+                document.getElementById('finalScore').textContent = score;
+                document.getElementById('gameOver').innerHTML = `
+                    <h2>游戏结束!</h2>
+                    <p style="font-size: 24px; margin-bottom: 20px;">最终得分: <span id="finalScore">${score}</span></p>
+                    <p style="font-size: 20px; margin-bottom: 30px;">剩余生命: ${'❤️'.repeat(lives)}</p>
+                    <div style="display: flex; flex-direction: column; gap: 15px; align-items: center;">
+                        <button onclick="resurrect()">复活 (${lives}次)</button>
+                        <button onclick="restartGame()">重新开始</button>
+                        <button onclick="backToMenu()">回到菜单</button>
+                    </div>
+                `;
+                document.getElementById('gameOver').style.display = 'block';
+            } else {
+                // 显示游戏结束界面
+                document.getElementById('finalScore').textContent = score;
+                document.getElementById('gameOver').innerHTML = `
+                    <h2>游戏结束!</h2>
+                    <p style="font-size: 24px; margin-bottom: 30px;">最终得分: <span id="finalScore">${score}</span></p>
+                    <div style="display: flex; flex-direction: column; gap: 15px; align-items: center;">
+                        <button onclick="restartGame()">重新开始</button>
+                        <button onclick="backToMenu()">回到菜单</button>
+                    </div>
+                `;
+                document.getElementById('gameOver').style.display = 'block';
+            }
+        }
+        
+        // 回到菜单
+        function backToMenu() {
+            // 重置状态
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+            player.targetX = canvas.width / 2;
+            player.targetY = canvas.height / 2;
+            player.size = 30;
+            player.speed = 1.8;
+            player.facingRight = true;
+            score = 0;
+            lives = 3;
+            savedSize = 30; // 重置保存的大小
+            controlType = 'wasd'; // 重置控制方式
+            achievedMilestones = new Set(); // 重置已达成的里程碑
+            frameCount = 0;
+            gameTime = 0;
+            fishes = [];
+            bubbles = [];
+            particles = [];
+            useMouseControl = false;
+            gameRunning = false;
+            gamePaused = false;
+            
+            // 停止背景音乐
+            stopBackgroundMusic();
+            
+            // 隐藏游戏结束界面，显示开始界面
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('startScreen').style.display = 'block';
+            updateUI();
+        }
+        
+        // 复活函数
+        function resurrect() {
+            // 减少生命
+            lives--;
+            updateUI();
+            
+            // 隐藏游戏结束界面
+            document.getElementById('gameOver').style.display = 'none';
+            
+            // 显示倒计时
+            const countdownElement = document.createElement('div');
+            countdownElement.id = 'countdown';
+            countdownElement.style.position = 'absolute';
+            countdownElement.style.top = '50%';
+            countdownElement.style.left = '50%';
+            countdownElement.style.transform = 'translate(-50%, -50%)';
+            countdownElement.style.fontSize = '100px';
+            countdownElement.style.color = 'white';
+            countdownElement.style.textShadow = '3px 3px 6px rgba(0,0,0,0.8)';
+            document.getElementById('gameContainer').appendChild(countdownElement);
+            
+            // 倒计时3秒
+            let countdown = 3;
+            countdownElement.textContent = countdown;
+            
+            const countdownInterval = setInterval(() => {
+                countdown--;
+                if (countdown > 0) {
+                    countdownElement.textContent = countdown;
+                } else {
+                    clearInterval(countdownInterval);
+                    // 移除倒计时元素
+                    document.getElementById('gameContainer').removeChild(countdownElement);
+                    // 重置游戏状态
+                    player.x = canvas.width / 2;
+                    player.y = canvas.height / 2;
+                    player.targetX = canvas.width / 2;
+                    player.targetY = canvas.height / 2;
+                    player.size = savedSize; // 恢复之前的大小
+                    player.speed = Math.max(3, 4 - (player.size - 30) * 0.02); // 根据大小调整速度
+                    player.facingRight = true;
+                    fishes = [];
+                    bubbles = [];
+                    particles = [];
+                    useMouseControl = false;
+                    
+                    // 初始化鱼
+                    for (let i = 0; i < 8; i++) {
+                        fishes.push(createFish());
+                    }
+                    
+                    // 重新开始游戏
+                    gameRunning = true;
+                    playBackgroundMusic();
+                    gameLoop();
+                }
+            }, 1000);
+        }
+        
+        // 重新开始
+        function restartGame() {
+            // 重置状态
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+            player.targetX = canvas.width / 2;
+            player.targetY = canvas.height / 2;
+            player.size = 30;
+            player.speed = 1.8;
+            player.facingRight = true;
+            score = 0;
+            lives = 3;
+            savedSize = 30; // 重置保存的大小
+            controlType = 'wasd'; // 重置控制方式
+            achievedMilestones = new Set(); // 重置已达成的里程碑
+            frameCount = 0;
+            gameTime = 0;
+            fishes = [];
+            bubbles = [];
+            particles = [];
+            useMouseControl = false;
+            
+            document.getElementById('gameOver').style.display = 'none';
+            updateUI();
+            
+            gameRunning = true;
+            gameLoop();
+        }
+        
+        // 初始化游戏
+        function initGame() {
+            // 初始化几条鱼
+            for (let i = 0; i < 8; i++) {
+                fishes.push(createFish());
+            }
+        }
+        
+        // 输入处理模块
+        function handleInput() {
+            // 键盘输入
+            document.addEventListener('keydown', (e) => {
+                keys[e.key] = true;
+                useMouseControl = false; // 使用键盘时切换到键盘控制
+                
+                // 按ESC键暂停游戏
+                if (e.key === 'Escape' && gameRunning) {
+                    if (gamePaused) {
+                        resumeGame();
+                    } else {
+                        pauseGame();
+                    }
+                }
+            });
+            document.addEventListener('keyup', (e) => {
+                keys[e.key] = false;
+            });
+            
+            // 鼠标控制
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                mouseX = e.clientX - rect.left;
+                mouseY = e.clientY - rect.top;
+                useMouseControl = true;
+            });
+            
+            // 颜色选择
+            document.querySelectorAll('.color-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    // 移除所有选项的选中状态
+                    document.querySelectorAll('.color-option').forEach(opt => {
+                        opt.style.border = '2px solid transparent';
+                    });
+                    // 设置当前选项为选中状态
+                    option.style.border = '2px solid white';
+                    // 更新玩家鱼的颜色
+                    player.color = option.dataset.color;
+                });
+            });
+            
+            // 控制方式选择
+            document.querySelectorAll('.control-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    // 移除所有选项的选中状态
+                    document.querySelectorAll('.control-option').forEach(opt => {
+                        opt.style.border = '2px solid transparent';
+                    });
+                    // 设置当前选项为选中状态
+                    option.style.border = '2px solid white';
+                    // 更新控制方式
+                    controlType = option.dataset.control;
+                });
+            });
+        }
+        
+        // 游戏对象模块
+        const GameObjects = {
+            player: player,
+            fishes: fishes,
+            bubbles: bubbles,
+            particles: particles
+        };
+        
+        // 渲染模块
+        const Renderer = {
+            drawBackground: drawBackground,
+            drawBubbles: drawBubbles,
+            drawParticles: drawParticles,
+            drawFish: drawFish
+        };
+        
+        // 游戏逻辑模块
+        const GameLogic = {
+            updatePlayer: updatePlayer,
+            updateFishes: updateFishes,
+            gameLoop: gameLoop,
+            startGame: startGame,
+            gameOver: gameOver,
+            restartGame: restartGame
+        };
+        
+        // 音频模块
+        const AudioManager = {
+            init: initAudio,
+            playBackground: playBackgroundMusic,
+            stopBackground: stopBackgroundMusic,
+            playEat: playEatSound,
+            playGameOver: playGameOverSound
+        };
+        
+        // 切换设置菜单
+        function toggleSettings() {
+            const settingsMenu = document.getElementById('settingsMenu');
+            if (settingsMenu.style.display === 'none') {
+                settingsMenu.style.display = 'block';
+            } else {
+                settingsMenu.style.display = 'none';
+            }
+        }
+        
+        // 初始化
+        handleInput();
+        initGame();
+    </script>
+</body>
+</html>
